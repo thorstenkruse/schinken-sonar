@@ -188,34 +188,50 @@ function onOri(e){
   const so = (screen.orientation && screen.orientation.angle) || 0;
   heading = (h + so + 360) % 360; hasCompass = true; render();
 }
-async function startCompass(){
+function startCompass(){
+  // must be called synchronously inside the click (iOS)
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
-      if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
-      addEventListener('deviceorientation', onOri);
+      DeviceOrientationEvent.requestPermission()
+        .then(r => { if (r === 'granted') addEventListener('deviceorientation', onOri); })
+        .catch(() => {});
     } else if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOri);
     else addEventListener('deviceorientation', onOri);
   } catch(e){}
 }
 let watchId = null;
+function gotPos(p){
+  if (demo) return;
+  if (me && p.coords.accuracy > (acc || 0) * 3 && p.coords.accuracy > 100) return; // ignore a worse coarse fix
+  me = {lat: p.coords.latitude, lng: p.coords.longitude}; acc = p.coords.accuracy; render();
+}
+function gpsErr(err){
+  if (me) return;
+  const msg = err.code === 1
+    ? 'Standort blockiert. Erlaube ihn für diese Seite in den Browser-Einstellungen (iPhone: Einstellungen › Datenschutz › Ortungsdienste › Safari) und lade neu.'
+    : 'Noch kein Standort gefunden. Prüfe, ob die Ortungsdienste an sind, und geh kurz ins Freie.';
+  $('meta').textContent = msg;
+  $('heat').textContent = 'Kein Standort';
+  $('start').hidden = false; $('start').textContent = 'Nochmal versuchen';
+}
 function startGps(){
-  if (!navigator.geolocation){ $('meta').textContent = 'Dein Browser kann keinen Standort liefern. Probier die Demo.'; return; }
-  $('meta').textContent = 'Suche GPS-Signal …';
-  watchId = navigator.geolocation.watchPosition(p => {
-    if (demo) return;
-    me = {lat: p.coords.latitude, lng: p.coords.longitude}; acc = p.coords.accuracy; render();
-  }, err => {
-    $('meta').textContent = err.code === 1
-      ? 'Standort nicht erlaubt. Gib ihn in den Browser-Einstellungen frei oder probier die Demo.'
-      : 'Kein GPS-Signal. Geh kurz ins Freie oder probier die Demo.';
-  }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 20000});
+  if (!window.isSecureContext || !navigator.geolocation){
+    $('meta').textContent = 'Dieser Browser liefert hier keinen Standort. Öffne den Link in Safari oder Chrome.'; return;
+  }
+  $('dist').textContent = '…';
+  $('heat').textContent = 'Suche dich …';
+  $('meta').textContent = 'Warte auf Standort. Erlaube den Zugriff, wenn der Browser fragt.';
+  // quick coarse fix first, then precise updates
+  navigator.geolocation.getCurrentPosition(gotPos, () => {}, {enableHighAccuracy: false, maximumAge: 60000, timeout: 10000});
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(gotPos, gpsErr, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
 }
 
-$('start').addEventListener('click', async () => {
-  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch(e){}
-  await startCompass();
+$('start').addEventListener('click', () => {
   startGps();
-  running = true; ping();
+  startCompass();
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => {}); } catch(e){}
+  if (!running){ running = true; ping(); }
   $('start').hidden = true;
 });
 $('mute').addEventListener('click', e => {
