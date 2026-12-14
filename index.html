@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schinken-Sonar</title>
+<meta name="description" content="Ein Sonar, das dich auf dem Dortmunder Weihnachtsmarkt zum Arens Grillschinken-Stand lotst: je näher du kommst, desto schneller pingt es.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a0b12;--deep:#24060b;--ink:#fbeee6;--dim:#e7bfb5;--ring:rgba(251,238,230,.22);--acc:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:radial-gradient(120% 80% at 50% 0,#5a1420 0,var(--bg) 45%,var(--deep) 100%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:560px;padding:20px 16px 32px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+h1{font:700 clamp(32px,8vw,46px)/1.05 "Space Grotesk",sans-serif;margin:8px 0 0}
+.sub{color:var(--dim);margin:0;max-width:34em}
+.radar{position:relative;width:min(88vw,460px);aspect-ratio:1}
+svg{width:100%;height:100%;display:block}
+.sweep{transform-origin:0 0;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{transform-origin:0 0;animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.9}to{transform:scale(3.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sweep,.pulse{animation:none}}
+.dist{font:700 clamp(44px,14vw,72px)/1 "Space Grotesk",sans-serif;margin:0;font-variant-numeric:tabular-nums}
+.heat{font:600 20px/1.2 "Space Grotesk",sans-serif;color:var(--acc);margin:0;min-height:1.2em}
+.meta{color:var(--dim);font-size:14px;margin:0;min-height:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--deep);font-size:18px;padding:0 32px;min-height:56px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.note{font-size:13px;color:var(--dim);max-width:36em;margin:8px 0 0}
+.note b{color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Schinken-Sonar</h1>
+  <p class="sub">Lotst dich über den Dortmunder Weihnachtsmarkt zum Arens Grillschinken. Je schneller es pingt, desto näher bist du dran.</p>
+
+  <div class="radar">
+    <svg id="sv" viewBox="-100 -100 200 200" role="img" aria-label="Sonar mit Position des Grillschinken-Stands">
+      <defs>
+        <radialGradient id="g" r="1"><stop offset="0" stop-color="#7a1c2a"/><stop offset="1" stop-color="#2a070d"/></radialGradient>
+        <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbeee6" stop-opacity="0"/><stop offset="1" stop-color="#fbeee6" stop-opacity=".35"/></linearGradient>
+      </defs>
+      <circle r="98" fill="url(#g)" stroke="#fbeee6" stroke-opacity=".5" stroke-width="1"/>
+      <g id="rings"></g>
+      <line x1="-98" x2="98" stroke="var(--ring)" stroke-width=".5"/>
+      <line y1="-98" y2="98" stroke="var(--ring)" stroke-width=".5"/>
+      <g id="sweepG"><path class="sweep" d="M0 0 L0 -96 A96 96 0 0 1 48 -83 Z" fill="url(#sw)"/></g>
+      <text id="north" x="0" y="-86" text-anchor="middle" font-size="8" font-weight="700" fill="#f2c14e" font-family="Space Grotesk">N</text>
+      <g id="blip" hidden>
+        <circle class="pulse" r="5" fill="none" stroke="#f2c14e" stroke-width="1.5"/>
+        <g id="ham">
+          <ellipse cx="-1.5" cy="1" rx="7" ry="5.5" fill="#d9725e" stroke="#fbeee6" stroke-width="1"/>
+          <ellipse cx="-2.5" cy="0" rx="3.2" ry="2.4" fill="#f4b6a6"/>
+          <rect x="4" y="-.8" width="6" height="2.2" rx="1" fill="#fbeee6"/>
+          <circle cx="10.3" cy="-.8" r="1.5" fill="#fbeee6"/><circle cx="10.3" cy="1.6" r="1.5" fill="#fbeee6"/>
+        </g>
+      </g>
+      <polygon points="0,-6 4.5,5 0,2.5 -4.5,5" fill="#fbeee6"/>
+    </svg>
+  </div>
+
+  <p class="dist" id="dist">– m</p>
+  <p class="heat" id="heat">Bereit, wenn du hungrig bist</p>
+  <p class="meta" id="meta">Tippe auf Start und erlaube Standort und Kompass.</p>
+
+  <div class="row">
+    <button class="go" id="start">Sonar starten</button>
+  </div>
+  <div class="row">
+    <button id="mute" aria-pressed="false">Ton aus</button>
+    <button id="here">Ich stehe am Stand</button>
+    <button id="share">Link teilen</button>
+    <button id="demo" aria-pressed="false">Demo</button>
+  </div>
+
+  <p class="note" id="tgt"></p>
+  <p class="note">Das Ziel ist der Grillschinken-Stand. Falls er doch woanders steht, stell dich davor und tippe auf <b>Ich stehe am Stand</b>. Danach führt der geteilte Link alle genau dorthin. Dein Standort bleibt auf deinem Handy, die Seite sendet ihn nirgendwohin.</p>
+</main>
+
+<script>
+{
+const DEF = {lat: 51.514474, lng: 7.467233, name: 'Arens Grillschinken-Stand'};
+const $ = id => document.getElementById(id);
+const MAXD = 3000;
+
+let target = loadTarget();
+let me = null, acc = null, heading = null, hasCompass = false;
+let running = false, muted = false, demo = null, ctx = null, pingT = null;
+
+function loadTarget(){
+  const m = location.hash.match(/^#(-?\d+\.\d+),(-?\d+\.\d+)$/);
+  if (m) return {lat: +m[1], lng: +m[2], name: 'geteilter Standpunkt'};
+  try { const s = JSON.parse(localStorage.getItem('schinkenTarget')); if (s && isFinite(s.lat)) return s; } catch(e){}
+  return {...DEF};
+}
+function saveTarget(t){
+  target = t;
+  try { localStorage.setItem('schinkenTarget', JSON.stringify(t)); } catch(e){}
+  history.replaceState(null, '', '#' + t.lat.toFixed(6) + ',' + t.lng.toFixed(6));
+  showTarget();
+}
+function showTarget(){
+  $('tgt').textContent = 'Ziel: ' + target.name + ' · ' + target.lat.toFixed(6) + ', ' + target.lng.toFixed(6);
+}
+
+// rings: log scale
+const rOf = d => Math.min(95, Math.max(0, Math.log10(Math.max(d,1)) / Math.log10(MAXD) * 95));
+$('rings').innerHTML = [[10,'10 m'],[100,'100 m'],[1000,'1 km']].map(([d,l]) => {
+  const r = rOf(d).toFixed(1);
+  return `<circle r="${r}" fill="none" stroke="rgba(251,238,230,.25)" stroke-width=".6" stroke-dasharray="2 2"/>
+  <text x="${(+r + 1.5).toFixed(1)}" y="-2" font-size="5.5" fill="rgba(251,238,230,.6)" font-family="Inter">${l}</text>`;
+}).join('');
+
+const rad = x => x * Math.PI / 180;
+function dist(a, b){
+  const R = 6371000, dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b){
+  const y = Math.sin(rad(b.lng - a.lng)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng - a.lng));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+const HEAT = [
+  [8,  'Angekommen! Brötchen bestellen.'],
+  [25, 'Du riechst ihn schon!'],
+  [60, 'Heiß, gleich da'],
+  [150,'Warm'],
+  [400,'Lauwarm'],
+  [1200,'Kalt'],
+  [Infinity,'Eiskalt, noch weit weg']
+];
+const DIRS = ['geradeaus','halb rechts','rechts','scharf rechts','hinter dir','scharf links','links','halb links'];
+const COMP = ['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+const fmt = d => d < 1000 ? Math.round(d) + ' m' : (d/1000).toFixed(d < 10000 ? 2 : 1).replace('.', ',') + ' km';
+
+let curD = null;
+function render(){
+  if (!me) return;
+  const d = dist(me, target), b = bearing(me, target);
+  curD = d;
+  const rel = hasCompass && heading != null ? (b - heading + 360) % 360 : b;
+  const r = rOf(d), a = rad(rel);
+  const blip = $('blip');
+  blip.removeAttribute('hidden');
+  blip.setAttribute('transform', `translate(${(Math.sin(a)*r).toFixed(2)} ${(-Math.cos(a)*r).toFixed(2)})`);
+  const nA = hasCompass && heading != null ? rad(-heading) : 0;
+  $('north').setAttribute('x', (Math.sin(nA)*86).toFixed(1));
+  $('north').setAttribute('y', (-Math.cos(nA)*86 + 3).toFixed(1));
+  $('dist').textContent = fmt(d);
+  $('heat').textContent = HEAT.find(h => d < h[0])[1];
+  const dir = hasCompass && heading != null ? DIRS[Math.round(rel/45) % 8] : 'Richtung ' + COMP[Math.round(b/45) % 8];
+  $('meta').textContent = d < 8 ? 'Guten Appetit!' : dir + (acc ? ' · GPS ±' + Math.round(acc) + ' m' : '') + (hasCompass ? '' : ' · ohne Kompass, Norden ist oben');
+}
+
+// sound
+function ping(){
+  clearTimeout(pingT);
+  if (!running) return;
+  const d = curD ?? MAXD, n = rOf(d) / 95;
+  if (!muted && ctx){
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1500 - 900*n, t);
+    o.frequency.exponentialRampToValueAtTime((1500 - 900*n) * .7, t + .35);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.4, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + (d < 8 ? .12 : .5));
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .55);
+  }
+  if (!muted && navigator.vibrate && d < 150) navigator.vibrate(d < 25 ? 60 : 25);
+  pingT = setTimeout(ping, d < 8 ? 140 : 180 + 2600 * n);
+}
+
+// sensors
+function onOri(e){
+  let h = null;
+  if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha;
+  if (h == null) return;
+  const so = (screen.orientation && screen.orientation.angle) || 0;
+  heading = (h + so + 360) % 360; hasCompass = true; render();
+}
+async function startCompass(){
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
+      addEventListener('deviceorientation', onOri);
+    } else if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOri);
+    else addEventListener('deviceorientation', onOri);
+  } catch(e){}
+}
+let watchId = null;
+function startGps(){
+  if (!navigator.geolocation){ $('meta').textContent = 'Dein Browser kann keinen Standort liefern. Probier die Demo.'; return; }
+  $('meta').textContent = 'Suche GPS-Signal …';
+  watchId = navigator.geolocation.watchPosition(p => {
+    if (demo) return;
+    me = {lat: p.coords.latitude, lng: p.coords.longitude}; acc = p.coords.accuracy; render();
+  }, err => {
+    $('meta').textContent = err.code === 1
+      ? 'Standort nicht erlaubt. Gib ihn in den Browser-Einstellungen frei oder probier die Demo.'
+      : 'Kein GPS-Signal. Geh kurz ins Freie oder probier die Demo.';
+  }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 20000});
+}
+
+$('start').addEventListener('click', async () => {
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch(e){}
+  await startCompass();
+  startGps();
+  running = true; ping();
+  $('start').hidden = true;
+});
+$('mute').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.setAttribute('aria-pressed', muted);
+  e.currentTarget.textContent = muted ? 'Ton an' : 'Ton aus';
+});
+$('here').addEventListener('click', () => {
+  if (!me || demo){ $('meta').textContent = 'Starte erst das Sonar, damit dein Standort bekannt ist.'; return; }
+  saveTarget({lat: me.lat, lng: me.lng, name: 'Grillschinken-Stand (von dir markiert)'});
+  render();
+  $('heat').textContent = 'Stand gespeichert. Jetzt Link teilen!';
+});
+$('share').addEventListener('click', async () => {
+  const url = location.href.split('#')[0] + '#' + target.lat.toFixed(6) + ',' + target.lng.toFixed(6);
+  const data = {title: 'Schinken-Sonar', text: 'Folge dem Ping zum Arens Grillschinken!', url};
+  try { if (navigator.share){ await navigator.share(data); return; } } catch(e){ if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); $('heat').textContent = 'Link kopiert!'; }
+  catch(e){ $('meta').textContent = url; }
+});
+$('demo').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  if (demo){ clearInterval(demo); demo = null; btn.setAttribute('aria-pressed', 'false'); btn.textContent = 'Demo'; return; }
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch(e){}
+  btn.setAttribute('aria-pressed', 'true'); btn.textContent = 'Demo stoppen';
+  // walk in from ~1.4 km south-west towards the target
+  let k = 0; acc = null;
+  const from = {lat: target.lat - .009, lng: target.lng - .012};
+  if (!running){ running = true; ping(); }
+  demo = setInterval(() => {
+    k = Math.min(1, k + .006);
+    const f = 1 - (1 - k)**2.2, w = Math.sin(k*20) * .0004 * (1 - k);
+    me = {lat: from.lat + (target.lat - from.lat)*f + w, lng: from.lng + (target.lng - from.lng)*f - w};
+    render();
+    if (k >= 1){ clearInterval(demo); demo = null; btn.setAttribute('aria-pressed', 'false'); btn.textContent = 'Demo'; }
+  }, 120);
+});
+
+showTarget();
+}
+</script>
+</body>
+</html>
